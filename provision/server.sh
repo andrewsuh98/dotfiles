@@ -1,17 +1,13 @@
 #!/bin/bash
-# Provision a fresh Ubuntu server, once, before install.sh. Run as root (or with
-# sudo) from an interactive SSH session:
+# Provision a fresh Ubuntu or Debian server once, before install.sh. Safe to rerun.
+# See provision/README.md.
 #
 #   curl -fsSLo /tmp/server.sh https://raw.githubusercontent.com/andrewsuh98/dotfiles/main/provision/server.sh \
 #     && sudo bash /tmp/server.sh
 #
-# It updates packages, turns on automatic security updates, creates your user,
-# sets the hostname, joins Tailscale, and then, after you confirm you can log in
-# over Tailscale, turns off password and root SSH logins and firewalls everything
-# but Tailscale. Safe to rerun. Optional environment variables:
-#
-#   NEW_USER         user to create (prompted, default andrewsuh)
-#   SERVER_HOSTNAME  hostname, also the Tailscale machine name (prompted)
+# Optional environment variables:
+#   NEW_USER         user to create (skips the prompt; default andrewsuh)
+#   SERVER_HOSTNAME  hostname and Tailscale machine name (skips the prompt)
 #   TS_AUTHKEY       Tailscale auth key; without one, tailscale prints a login URL
 set -euo pipefail
 
@@ -33,9 +29,8 @@ ask() {
 
 . /etc/os-release
 case "${ID:-}" in
-  ubuntu) ;;
-  debian) warn "Debian is untested; continuing" ;;
-  *) die "unsupported OS '${ID:-unknown}'; this script targets Ubuntu" ;;
+  ubuntu|debian) ;;
+  *) die "unsupported OS '${ID:-unknown}'; this script targets Ubuntu or Debian" ;;
 esac
 
 user="${NEW_USER:-$(ask "Username" andrewsuh)}"
@@ -60,8 +55,9 @@ apt-get "${apt_opts[@]}" full-upgrade
 apt-get "${apt_opts[@]}" install sudo curl ca-certificates openssh-server ufw unattended-upgrades
 
 # ── Automatic security updates ────────────────
-# The stock 50unattended-upgrades config installs only security updates and
-# never reboots on its own; this file just switches the daily run on.
+# The stock 50unattended-upgrades config installs security updates (Debian's
+# also stable point releases) and never reboots on its own; this file just
+# switches the daily run on.
 say "Enabling unattended-upgrades"
 cat >/etc/apt/apt.conf.d/20auto-upgrades <<'EOF'
 APT::Periodic::Update-Package-Lists "1";
@@ -113,13 +109,9 @@ grep -qvE '^[[:space:]]*(#|$)' "$dst_keys" \
 
 # ── Hostname ──────────────────────────────────
 say "Setting hostname to $host"
-old_host="$(hostname -s)"
 hostnamectl set-hostname "$host"
 sed -i '/^127\.0\.1\.1[[:space:]]/d' /etc/hosts
 printf '127.0.1.1\t%s\n' "$host" >>/etc/hosts
-if [ "$old_host" != "$host" ] && grep -qwF -- "$old_host" /etc/hosts; then
-  warn "/etc/hosts still mentions the old hostname '$old_host'; review it"
-fi
 
 # Stop cloud-init from resetting the hostname or rewriting /etc/hosts at boot.
 if [ -d /etc/cloud/cloud.cfg.d ]; then
@@ -145,18 +137,10 @@ systemctl enable --now tailscaled
 
 if ! tailscale_running; then
   say "Joining the tailnet as $host"
-  if [ -n "${TS_AUTHKEY:-}" ]; then
-    tailscale up --hostname="$host" --auth-key="$TS_AUTHKEY"
-  else
-    echo "No TS_AUTHKEY set; open the URL tailscale prints to log in."
-    tailscale up --hostname="$host"
-  fi
+  tailscale up --hostname="$host" ${TS_AUTHKEY:+--auth-key="$TS_AUTHKEY"}
 fi
-unset TS_AUTHKEY
 tailscale_running || die "Tailscale is not connected; fix that and rerun before locking down"
 tailscale set --auto-update || warn "could not turn on Tailscale auto-update"
-ts_ip="$(tailscale ip -4)"
-ts_ip="${ts_ip%%$'\n'*}"
 
 # ── Login check ───────────────────────────────
 hardening=/etc/ssh/sshd_config.d/00-hardening.conf
@@ -165,7 +149,7 @@ if [ ! -f "$hardening" ]; then
   cat <<EOF
 Keep this session open. From your own computer, in a new terminal, run:
 
-  ssh $user@$host      (or ssh $user@$ts_ip)
+  ssh $user@$host
 
 then 'sudo -v' there to check the password works. Lockdown turns off root and
 password logins and blocks SSH except over Tailscale.

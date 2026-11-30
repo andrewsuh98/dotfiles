@@ -55,7 +55,7 @@ table to `~/.config/chezmoi/chezmoi.toml` (e.g. `rice = false`) to pin any of `r
 - `~/.gitconfig` registers a config-based `commit-msg` hook (`hook.strip-claude-coauthor`, git 2.54+) that runs `~/.config/git/hooks/strip-claude-coauthor` to drop Claude co-author trailers. Config-based hooks run alongside each repo's own `.git/hooks` and local `core.hooksPath`, so don't switch this to a global `core.hooksPath`, which would disable repo-local hooks like git-lfs.
 - Chrome, Outlook, and Slack are intentionally not installed on work machines; they are expected to be managed externally even though AeroSpace contains routing rules for them.
 - The `install.sh` at the root is a bootstrap script for fresh machines (not managed by chezmoi itself)
-- `provision/server.sh` is a root-level script run once on a fresh Linux server before `install.sh` (user, SSH keys, hostname, Tailscale, sshd and ufw lockdown). It is ignored by chezmoi and must stay provider-neutral: it copies keys from whichever account ran it and assumes only Ubuntu, systemd and OpenSSH.
+- `provision/server.sh` is a root-level script run once on a fresh Linux server before `install.sh`. It must stay provider-neutral: it copies keys from whichever account ran it and assumes only Ubuntu or Debian, systemd and OpenSSH.
 
 ## Validation
 
