@@ -131,8 +131,13 @@ M = 'built-in' # Messaging
 # Workspace mappings:
 # | Binding | App              | Mnemonic     |
 # |---------|------------------|--------------|
+<<<<<<< Updated upstream
 # | alt-B   | Arc / Chrome*    | Browser      |
 # | alt-T   | Kitty / iTerm2   | Terminal     |
+=======
+# | alt-B   | Safari / Chrome* | Browser      |
+# | alt-T   | Rex / Kitty / iTerm2 | Terminal |
+>>>>>>> Stashed changes
 # | alt-F   | yazi (kitty)     | Files        |
 # | alt-I   | VS Code          | IDE          |
 # | alt-E   | Spark / Outlook* | Email        |
@@ -147,7 +152,7 @@ M = 'built-in' # Messaging
 #   is routed to workspace C and the Mail window to E (see on-window-detected
 #   rules below), so alt-E and alt-C are plain workspace switches. Open both
 #   Outlook windows once (Mail + Calendar); they persist across restarts.
-#   On personal machines: alt-B opens Arc, alt-M focuses the messaging group,
+#   On personal machines: alt-B opens Safari, alt-M focuses the messaging group,
 #   alt-E opens Spark and alt-C opens Fantastical.
 
 [[on-window-detected]]
@@ -182,7 +187,7 @@ run = 'layout floating'
 {{ if .is_work -}}
 if.app-id = 'com.google.Chrome'
 {{ else -}}
-if.app-id = 'company.thebrowser.Browser'
+if.app-id = 'com.apple.Safari'
 {{ end -}}
 run = 'move-node-to-workspace B'
 {{ if eq .terminal "kitty" }}
@@ -330,7 +335,7 @@ alt-a = ['workspace A', 'exec-and-forget open -a "Claude"']
 {{ if .is_work -}}
 alt-b = ['workspace B', 'exec-and-forget open -a "Google Chrome"']
 {{ else -}}
-alt-b = ['workspace B', 'exec-and-forget open -a "Arc"']
+alt-b = ['workspace B', 'exec-and-forget open -a "Safari"']
 {{ end -}}
 {{ if .is_work -}}
 alt-c = 'workspace C'
